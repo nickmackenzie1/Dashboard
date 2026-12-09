@@ -1,4 +1,4 @@
-# ~/stacks/panel/compose.yaml on the box
+# ~/stacks/panel/compose.yaml on the box. Secrets go in ~/stacks/panel/.env
 services:
   panel:
     image: ghcr.io/nickmackenzie1/panel:latest
@@ -6,13 +6,29 @@ services:
     restart: unless-stopped
     ports:
       - "8090:8080"
+    volumes:
+      - panel-data:/data
     environment:
       ARCANE_URL: http://host.containers.internal:3552
       ARCANE_API_KEY: ${ARCANE_API_KEY}
       LINK_HOST: 192.168.4.25
       PANEL_HIDE: panel
-      # PANEL_PASSWORD: change-me
-      # PANEL_ACTIONS: "false"
+      # Passwords (optional). Family page and TV use FAMILY_PASSWORD.
+      PANEL_PASSWORD: ${PANEL_PASSWORD:-}
+      FAMILY_PASSWORD: ${FAMILY_PASSWORD:-}
+      # Alerts to your phone through ntfy
+      NTFY_URL: ${NTFY_URL:-}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      # Service cards (leave empty to hide)
+      OLLAMA_URL: http://host.containers.internal:11434
+      WG_URL: http://host.containers.internal:51821
+      WG_PASSWORD: ${WG_PASSWORD:-}
+      DSM_URL: http://192.168.4.21:5000
+      DSM_USER: ${DSM_USER:-}
+      DSM_PASSWORD: ${DSM_PASSWORD:-}
+
+volumes:
+  panel-data:
 
 x-arcane:
   urls:

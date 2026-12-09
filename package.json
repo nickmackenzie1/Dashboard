@@ -1,10 +1,10 @@
 {
   "name": "panel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The House's breaker panel: every app in Arcane on one page.",
   "type": "module",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "license": "MIT"
 }

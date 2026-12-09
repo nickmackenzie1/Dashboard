@@ -9,54 +9,56 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
+<body class="admin">
   <header class="top">
     <p class="eyebrow">The House</p>
     <h1 id="title">Panel</h1>
-    <dl class="totals" id="totals" aria-live="polite">
+    <dl class="totals">
       <div><dt>Up</dt><dd id="t-up">–</dd></div>
       <div><dt>Down</dt><dd id="t-down">–</dd></div>
       <div><dt>Updates</dt><dd id="t-upd">–</dd></div>
-      <div><dt>CPU</dt><dd id="t-cpu">–</dd></div>
-      <div><dt>Memory</dt><dd id="t-mem">–</dd></div>
+      <div><dt>Uptime</dt><dd id="t-uptime">–</dd></div>
     </dl>
+  </header>
+
+  <section class="strip" id="health" aria-label="Machines"></section>
+  <section class="extras" id="extras" aria-label="Services"></section>
+
+  <nav class="toolbar">
     <div class="filters" role="tablist">
       <button data-f="all" class="on">All</button>
       <button data-f="up">Up</button>
       <button data-f="down">Down</button>
       <button data-f="update">Updates</button>
     </div>
-  </header>
+    <div class="tools">
+      <button class="btn upd" id="update-all" hidden>Update all</button>
+      <button class="btn" id="edit">Edit</button>
+    </div>
+  </nav>
+
+  <p class="job" id="job" hidden></p>
 
   <main>
     <p class="msg" id="msg" hidden></p>
-    <ul class="grid" id="grid"></ul>
+    <div id="groups"></div>
   </main>
 
-  <footer class="foot"><span id="stamp"></span></footer>
+  <footer class="foot">
+    <span id="stamp"></span>
+    <span class="foot-links"><a href="/family">Family</a> · <a href="/tv">TV</a> · <button class="linkish" id="test-alert" hidden>Test alert</button></span>
+  </footer>
 
-  <template id="tile">
-    <li class="tile">
-      <div class="head">
-        <span class="icon"></span>
-        <div class="who">
-          <h2 class="name"></h2>
-          <p class="state"><span class="dot"></span><span class="state-text"></span></p>
-        </div>
-        <span class="badge" hidden>Update</span>
-      </div>
-      <div class="meters">
-        <div class="meter"><span class="label">CPU</span><span class="val cpu">–</span><span class="bar"><i class="cpu-bar"></i></span></div>
-        <div class="meter"><span class="label">Memory</span><span class="val mem">–</span><span class="bar"><i class="mem-bar"></i></span></div>
-      </div>
-      <div class="switches">
-        <a class="btn open" target="_blank" rel="noopener">Open</a>
-        <button class="btn power" data-a="stop">Stop</button>
-        <button class="btn" data-a="restart">Restart</button>
-        <button class="btn upd" data-a="update" hidden>Update</button>
-      </div>
-    </li>
-  </template>
+  <dialog id="logs">
+    <form method="dialog" class="logs-head">
+      <h2 id="logs-title">Logs</h2>
+      <span class="logs-tools">
+        <button type="button" class="btn" id="logs-refresh">Refresh</button>
+        <button class="btn">Close</button>
+      </span>
+    </form>
+    <pre id="logs-body"></pre>
+  </dialog>
 
   <script src="/app.js" type="module"></script>
 </body>

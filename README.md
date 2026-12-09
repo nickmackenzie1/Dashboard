@@ -1,25 +1,37 @@
 # Panel
 
-The House's breaker panel: every app in [Arcane](https://getarcane.app) on one page, with a switch for each.
+The House's breaker panel: every app in [Arcane](https://getarcane.app), on every machine, on one page, with a switch for each.
 
-Each tile shows:
+- **Tiles** for every Arcane project, grouped by their Arcane tag: status, CPU and memory, 30 days of uptime, update badge, and Open / Start / Stop / Restart / Update / Logs
+- **Is it actually working?** Panel checks each app's link every minute, so "container up but not answering" shows up as trouble
+- **Machine health** for each Arcane environment: CPU, memory, disk and GPU
+- **Update all** redeploys every app that has an update, one at a time
+- **Edit mode** to pin, reorder, regroup, and choose what shows on the family page
+- **Service cards** for Ollama (loaded model, GPU memory), WireGuard (who's connected) and Synology Hyper Backup (last run, result)
+- **Phone alerts** through [ntfy](https://ntfy.sh): app down and back up, updates available, disk nearly full, backup failed or late
+- **`/family`**: a simple page of app doors for the household, no switches
+- **`/tv`**: a big-text, read-only screen with a clock for the TV or a kitchen tablet
 
-- **Status:** running, partly running or stopped, with containers up/total
-- **CPU and memory**, live from Arcane
-- **Update available** when Arcane's update check finds newer images
-- **Switches:** Open, Start/Stop, Restart, Update (pull and redeploy)
-
-Panel talks only to Arcane's API, so it never needs the Podman/Docker socket. The Arcane API key stays on the server and never reaches the browser.
+Panel only talks to Arcane's API (and the optional services above). It never needs the Podman or Docker socket, and every key and password stays on the server.
 
 ## Run it on the box
 
-1. In Arcane, go to **Settings → API Keys** and create a key for Panel.
-2. In Arcane, make a new project called `panel` (it lands in `~/stacks/panel`) and paste in `compose.yaml` from this repo.
-3. In the project's `.env`, add `ARCANE_API_KEY=arc_…`.
+1. In Arcane, create an API key for Panel.
+2. In Arcane, make a project called `panel` (it lands in `~/stacks/panel`) and paste in `compose.yaml`.
+3. Put your secrets in the project's `.env`:
+   ```
+   ARCANE_API_KEY=arc_…
+   PANEL_PASSWORD=…
+   FAMILY_PASSWORD=…
+   NTFY_URL=https://ntfy.sh/house-some-long-random-words
+   WG_PASSWORD=…
+   DSM_USER=panel
+   DSM_PASSWORD=…
+   ```
 4. Deploy, then open the port: `sudo firewall-cmd --permanent --add-port=8090/tcp && sudo firewall-cmd --reload`
-5. Go to http://192.168.4.25:8090
+5. Go to http://192.168.4.25:8090 (family page at `/family`, TV at `/tv`).
 
-Every push to `main` builds `ghcr.io/nickmackenzie1/panel:latest`, and Arcane's auto-update picks it up. The first time it builds, make the package public under GitHub → Packages → panel → Settings, or log Arcane into ghcr.
+Every push to `main` builds `ghcr.io/nickmackenzie1/panel:latest`, and Arcane's auto-update picks it up. After the first build, make the package public under GitHub → Packages → panel → Settings, or sign Arcane in to ghcr.
 
 ## Settings
 
@@ -27,16 +39,27 @@ Every push to `main` builds `ghcr.io/nickmackenzie1/panel:latest`, and Arcane's 
 | --- | --- | --- |
 | `ARCANE_URL` | `http://host.containers.internal:3552` | Where Arcane is |
 | `ARCANE_API_KEY` | — | Required |
-| `ARCANE_ENV_ID` | `0` | Arcane environment (0 = local) |
-| `LINK_HOST` | — | Host for Open links built from published ports, e.g. `192.168.4.25` |
-| `PANEL_HIDE` | — | Comma-separated project names to leave off |
-| `PANEL_PASSWORD` | — | Turns on a password prompt (any username) |
+| `ARCANE_ENVS` | all | Which Arcane environments to show, as `id:Name:linkHost`, comma-separated, e.g. `0:Box:192.168.4.25,2:NAS:192.168.4.21` |
+| `LINK_HOST` | — | Host for Open links on the local environment when a project has no `x-arcane` urls |
+| `PANEL_HIDE` | — | Project names to leave off, comma-separated |
+| `PANEL_PASSWORD` | — | Password for the main page (any username) |
+| `FAMILY_PASSWORD` | — | Password for `/family` and `/tv` (the main password works too). Unset = open |
 | `PANEL_ACTIONS` | `true` | `false` makes Panel view-only |
 | `PANEL_TITLE` | `Panel` | Page title |
+| `POLL_SECONDS` | `60` | How often links are checked and uptime recorded |
+| `NTFY_URL` | — | ntfy topic URL. Turns on alerts |
+| `NTFY_TOKEN` | — | ntfy access token, if your topic needs one |
+| `ALERT_DOWN_AFTER` | `2` | Failed checks in a row before a "down" alert |
+| `ALERT_UPDATES` | `true` | Alert when an app has an update |
+| `DISK_ALERT_PERCENT` | `90` | Disk alert threshold |
+| `OLLAMA_URL` | — | e.g. `http://host.containers.internal:11434` |
+| `WG_URL`, `WG_USER`, `WG_PASSWORD` | —, `admin`, — | wg-easy v15 web UI and login (2FA must be off for that account) |
+| `DSM_URL`, `DSM_USER`, `DSM_PASSWORD` | — | Synology for Hyper Backup status, e.g. `http://192.168.4.21:5000`. Use a separate account without 2-step verification |
+| `BACKUP_MAX_AGE_HOURS` | `36` | A backup older than this counts as late |
 
-## Links and icons
+## Links, icons and groups
 
-Panel uses whatever Arcane knows about a project. To give a tile a proper link and icon, add an `x-arcane` block at the top level of that app's compose file:
+Panel uses what Arcane knows. Add an `x-arcane` block at the top level of an app's compose file for a proper icon and link:
 
 ```yaml
 x-arcane:
@@ -45,12 +68,24 @@ x-arcane:
     - https://immich.mackenzie.house
 ```
 
-Icon names come from the [selfh.st icons](https://selfh.st/icons/) set. If a project has no `urls`, Panel links to its lowest published port on `LINK_HOST`.
+Icon names come from [selfh.st icons](https://selfh.st/icons/). Groups come from each project's first Arcane tag (tag them in Arcane, e.g. `media`, `ai`, `infra`), or set one per app in Panel's Edit mode.
+
+## Machines
+
+Panel shows every Arcane environment. To add the Synology, install the Arcane agent there and add it in Arcane as a new environment; it shows up in Panel by itself. Use `ARCANE_ENVS` to rename machines or set the host for their Open links.
+
+## Alerts with ntfy
+
+The quickest route: install the ntfy app on your phone, subscribe to a topic with a long random name, and set `NTFY_URL=https://ntfy.sh/<that-topic>`. To keep it all in the House, run ntfy on the box instead and reach it over the VPN. The **Test alert** link at the bottom of Panel sends a test message.
+
+## Data
+
+Settings (order, pins, groups, family list), uptime history and alert state live as JSON in `/data` (the `panel-data` volume).
 
 ## Develop
 
 ```sh
-ARCANE_URL=http://192.168.4.25:3552 ARCANE_API_KEY=arc_… LINK_HOST=192.168.4.25 node server.js
+ARCANE_URL=http://192.168.4.25:3552 ARCANE_API_KEY=arc_… LINK_HOST=192.168.4.25 DATA_DIR=./data node server.js
 ```
 
-No dependencies, just Node 20 or newer. Works with Arcane v3 (`/api/agents/…`) and older releases (`/api/environments/…`); it detects which one on first request.
+No dependencies, just Node 22 or newer. Works with Arcane v3 (`/api/agents/…`) and older releases (`/api/environments/…`).
