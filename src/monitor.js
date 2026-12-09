@@ -14,7 +14,25 @@ export const state = {
   probes: {}, // key -> { ok, code, ms, at, error }
   fails: {}, // key -> consecutive failed checks
   job: null, // update-all job
+  sparks: {}, // key -> { t: [], cpu: [], mem: [] } recent samples for sparklines
 };
+
+const SPARK_POINTS = 40;
+
+// Keep the last few CPU/memory readings per app (and per machine) for sparklines.
+export function sample(key, cpu, mem) {
+  const s = (state.sparks[key] ||= { t: [], cpu: [], mem: [] });
+  const now = Date.now();
+  if (s.t.length && now - s.t[s.t.length - 1] < 5000) return;
+  s.t.push(now);
+  s.cpu.push(cpu == null ? null : Math.round(cpu * 10) / 10);
+  s.mem.push(mem == null ? null : Math.round(mem));
+  if (s.t.length > SPARK_POINTS) {
+    s.t.shift();
+    s.cpu.shift();
+    s.mem.shift();
+  }
+}
 
 let history; // key -> { [hourStart]: [okChecks, totalChecks] }
 let alerts; // remembers what we've already told you about
@@ -115,18 +133,18 @@ function checkAppAlerts(apps) {
       alerts.down[a.key] = new Date().toISOString();
       const p = state.probes[a.key];
       const why = a.status === 'down' ? 'Stopped' : p && !p.ok ? `Not answering (${p.code || p.error})` : 'Unhealthy';
-      notify(`${a.name} is down`, `${why}${where}.`, { priority: 'high', tags: ['red_circle'], click: a.links?.[0]?.url });
+      notify(`${a.title || a.name} is down`, `${why}${where}.`, { priority: 'high', tags: ['red_circle'], click: a.links?.[0]?.url });
     } else if (ok && alerts.down[a.key]) {
       const since = Date.parse(alerts.down[a.key]);
       delete alerts.down[a.key];
       const mins = Math.max(1, Math.round((Date.now() - since) / 60000));
-      notify(`${a.name} is back`, `Up again${where} after about ${mins} min.`, { tags: ['green_circle'] });
+      notify(`${a.title || a.name} is back`, `Up again${where} after about ${mins} min.`, { tags: ['green_circle'] });
     }
 
     if (cfg.alertUpdates) {
       if (a.update?.has && !alerts.updates[a.key]) {
         alerts.updates[a.key] = new Date().toISOString();
-        notify(`Update for ${a.name}`, `New image${a.update.count > 1 ? 's' : ''} available${where}. Open Panel to update.`, { priority: 'low', tags: ['arrow_up'] });
+        notify(`Update for ${a.title || a.name}`, `New image${a.update.count > 1 ? 's' : ''} available${where}. Open Panel to update.`, { priority: 'low', tags: ['arrow_up'] });
       } else if (!a.update?.has && alerts.updates[a.key]) {
         delete alerts.updates[a.key];
       }
@@ -185,6 +203,7 @@ async function tick() {
   try {
     const result = await collect();
     state.last = { ...result, at: new Date().toISOString() };
+    for (const a of result.apps) sample(a.key, a.cpu, a.mem);
 
     await Promise.all(
       result.apps.map(async (a) => {
@@ -230,7 +249,7 @@ export function refreshSoon() {
 
 export function startUpdateAll(apps) {
   if (state.job?.running) return state.job;
-  const queue = apps.filter((a) => a.update?.has).map((a) => ({ key: a.key, name: a.name, envId: a.envId, id: a.id }));
+  const queue = apps.filter((a) => a.update?.has).map((a) => ({ key: a.key, name: a.title || a.name, envId: a.envId, id: a.id }));
   const job = { running: true, total: queue.length, done: [], failed: [], current: null, startedAt: new Date().toISOString() };
   state.job = job;
   (async () => {

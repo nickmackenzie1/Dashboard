@@ -1,6 +1,10 @@
 // Builds the list of apps (Arcane projects) across every environment.
 import { cfg } from './config.js';
 import { call, environments, getRoot, list } from './arcane.js';
+import * as settings from './settings.js';
+
+// open-webui -> Open Webui (until Fill in details finds the real name)
+export const pretty = (n) => String(n).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 const statusOf = (running, total) => (total > 0 && running >= total ? 'up' : running > 0 ? 'partial' : 'down');
 
@@ -61,18 +65,32 @@ async function envApps(env) {
       const unhealthy = cs.filter((c) => /unhealthy/i.test(c.status || '')).map((c) => (c.names?.[0] || c.name || '').replace(/^\//, ''));
       if (status === 'up' && unhealthy.length) status = 'partial';
       const u = p.updateInfo;
+      const key = keyOf(env.id, p.id);
+      const meta = settings.get().meta[key] || {};
+      const links = linksFor(p, cs, env.linkHost);
+      if (meta.link) {
+        const rest = links.filter((l) => l.url !== meta.link);
+        links.splice(0, links.length, { url: meta.link }, ...rest);
+      }
+      const ports = [...new Set(cs.flatMap((c) => (c.ports || []).filter((x) => (x.type || 'tcp') !== 'udp').map((x) => x.publicPort ?? x.PublicPort)).filter(Boolean))].sort((a, b) => a - b);
       return {
-        key: keyOf(env.id, p.id),
+        key,
         id: p.id,
         envId: env.id,
         envName: env.name,
         name: p.name,
+        title: meta.title || pretty(p.name),
         status,
         running,
         total,
         unhealthy,
-        icon: p.iconDarkUrl || p.iconLightUrl || null,
-        links: linksFor(p, cs, env.linkHost),
+        icon: meta.icon || p.iconDarkUrl || p.iconLightUrl || null,
+        description: meta.description || null,
+        links,
+        linkHost: env.linkHost || null,
+        ports,
+        images: [...new Set(cs.map((c) => c.image).filter(Boolean))],
+        services: cs.map((c) => c.labels?.['com.docker.compose.service']).filter(Boolean),
         cpu,
         mem,
         memLimit,

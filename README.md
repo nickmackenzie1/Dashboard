@@ -2,7 +2,8 @@
 
 The House's breaker panel: every app in [Arcane](https://getarcane.app), on every machine, on one page, with a switch for each.
 
-- **Tiles** for every Arcane project, grouped by their Arcane tag: status, CPU and memory, 30 days of uptime, update badge, and Open / Start / Stop / Restart / Update / Logs
+- **Tiles** for every Arcane project, grouped by their Arcane tag: real icon, name and description, status, live CPU and memory graphs, 30 days of uptime, update badge, and Open / Start / Stop / Restart / Update / Logs
+- **Fill in details** finds each app's icon (from the [selfh.st](https://selfh.st/icons/) catalog, matched on its image name), proper name, a short description, group, the right link and whether it belongs on the family page. Ollama fills the gaps. You review every suggestion before it's applied
 - **Is it actually working?** Panel checks each app's link every minute, so "container up but not answering" shows up as trouble
 - **Machine health** for each Arcane environment: CPU, memory, disk and GPU
 - **Update all** redeploys every app that has an update, one at a time
@@ -52,14 +53,17 @@ Every push to `main` builds `ghcr.io/nickmackenzie1/panel:latest`, and Arcane's 
 | `ALERT_DOWN_AFTER` | `2` | Failed checks in a row before a "down" alert |
 | `ALERT_UPDATES` | `true` | Alert when an app has an update |
 | `DISK_ALERT_PERCENT` | `90` | Disk alert threshold |
-| `OLLAMA_URL` | — | e.g. `http://host.containers.internal:11434` |
+| `OLLAMA_URL` | — | e.g. `http://host.containers.internal:11434`. Shows the Ollama card and lets Fill in details write descriptions |
+| `OLLAMA_MODEL` | loaded model | Model for Fill in details. Defaults to whichever model is already loaded, so it doesn't push qwen3:8b out of GPU memory |
 | `WG_URL`, `WG_USER`, `WG_PASSWORD` | —, `admin`, — | wg-easy v15 web UI and login (2FA must be off for that account) |
 | `DSM_URL`, `DSM_USER`, `DSM_PASSWORD` | — | Synology for Hyper Backup status, e.g. `http://192.168.4.21:5000`. Use a separate account without 2-step verification |
 | `BACKUP_MAX_AGE_HOURS` | `36` | A backup older than this counts as late |
 
 ## Links, icons and groups
 
-Panel uses what Arcane knows. Add an `x-arcane` block at the top level of an app's compose file for a proper icon and link:
+The easy way: click **Fill in details** (it appears whenever an app is missing an icon, description or link, and under Edit). Panel looks each app up and shows what it found; untick anything you don't want and click Apply. You can change any single app later with Edit, then Details.
+
+Panel also uses what Arcane knows. Add an `x-arcane` block at the top level of an app's compose file for a proper icon and link:
 
 ```yaml
 x-arcane:
@@ -80,7 +84,7 @@ The quickest route: install the ntfy app on your phone, subscribe to a topic wit
 
 ## Data
 
-Settings (order, pins, groups, family list), uptime history and alert state live as JSON in `/data` (the `panel-data` volume).
+Settings (order, pins, groups, family list, names, icons and descriptions), uptime history, alert state and a cached copy of the icon catalog live as JSON in `/data` (the `panel-data` volume).
 
 ## Develop
 

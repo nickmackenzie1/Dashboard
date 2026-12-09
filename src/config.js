@@ -35,6 +35,7 @@ export const cfg = {
   alertUpdates: (env.ALERT_UPDATES ?? 'true') !== 'false',
 
   ollamaUrl: (env.OLLAMA_URL || '').replace(/\/+$/, ''),
+  ollamaModel: env.OLLAMA_MODEL || '',
 
   wgUrl: (env.WG_URL || '').replace(/\/+$/, ''),
   wgUser: env.WG_USER || 'admin',

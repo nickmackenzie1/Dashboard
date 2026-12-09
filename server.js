@@ -10,13 +10,15 @@ import { projectAction, projectLogs, systemStats } from './src/arcane.js';
 import { backups, ollama, vpn } from './src/extras.js';
 import * as monitor from './src/monitor.js';
 import * as store from './src/store.js';
+import * as settings from './src/settings.js';
+import * as details from './src/details.js';
 
 const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
 
 if (!cfg.apiKey) console.warn('[panel] ARCANE_API_KEY is not set — Arcane will refuse requests.');
 
-let settings = await store.load('settings', {});
-const S = () => ({ order: [], pinned: [], groups: {}, groupOrder: [], familyHidden: [], ...settings });
+await settings.init();
+const S = () => settings.get();
 
 // ---------- data ----------
 
@@ -25,10 +27,11 @@ async function fresh() {
   if (last && Date.now() - Date.parse(last.at) < 8000) return last;
   const r = await collect();
   monitor.state.last = { ...r, at: new Date().toISOString() };
+  for (const a of r.apps) monitor.sample(a.key, a.cpu, a.mem);
   return monitor.state.last;
 }
 
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const cap = (s) => (s.length <= 3 ? s.toUpperCase() : s.charAt(0).toUpperCase() + s.slice(1));
 
 function decorate(apps) {
   const s = S();
@@ -43,12 +46,13 @@ function decorate(apps) {
       healthy: monitor.healthy(a),
       uptime: monitor.uptimePercent(a.key),
       days: monitor.uptimeDays(a.key),
+      spark: monitor.state.sparks[a.key] ? { cpu: monitor.state.sparks[a.key].cpu, mem: monitor.state.sparks[a.key].mem } : null,
     }))
     .sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       const ia = orderIdx.get(a.key) ?? 1e6;
       const ib = orderIdx.get(b.key) ?? 1e6;
-      return ia - ib || a.name.localeCompare(b.name);
+      return ia - ib || a.title.localeCompare(b.title);
     });
 }
 
@@ -65,7 +69,10 @@ async function envStats(envs) {
       let stats = null;
       let error = null;
       try { stats = await systemStats(e.id); } catch (err) { error = err.message; }
-      return { id: e.id, name: e.name, online: e.online, stats, error };
+      const k = `env:${e.id}`;
+      if (stats) monitor.sample(k, stats.cpu, stats.memUsed);
+      const sp = monitor.state.sparks[k];
+      return { id: e.id, name: e.name, online: e.online, stats, error, spark: sp ? { cpu: sp.cpu, mem: sp.mem } : null };
     }),
   );
 }
@@ -85,8 +92,13 @@ async function fullState() {
     errors: r.errors,
     job: monitor.state.job,
     extras: { ollama: oll, vpn: wg, backups: bk },
+    needsDetails: apps.filter((a) => needsDetails(a)).map((a) => a.key),
+    details: details.job.startedAt ? details.job : null,
+    ollama: !!cfg.ollamaUrl,
   };
 }
+
+const needsDetails = (a) => !S().detailsDone.includes(a.key) && (!a.icon || !a.description || !a.links?.length);
 
 // Read-only, trimmed data for the family page and TV mode.
 async function viewState(mode) {
@@ -99,8 +111,9 @@ async function viewState(mode) {
     groups: groupOrder(apps),
     apps: apps.map((a) => ({
       key: a.key,
-      name: a.name,
+      name: a.title,
       icon: a.icon,
+      description: a.description,
       group: a.group,
       envName: r.envs.length > 1 ? a.envName : null,
       up: a.healthy,
@@ -132,23 +145,6 @@ async function findApp(key) {
   return a;
 }
 
-function updateSettings(patch) {
-  const s = S();
-  const keyList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 1000) : undefined);
-  if (patch.order) s.order = keyList(patch.order);
-  if (patch.groupOrder) s.groupOrder = keyList(patch.groupOrder);
-  if (patch.pinned) s.pinned = keyList(patch.pinned);
-  if (patch.familyHidden) s.familyHidden = keyList(patch.familyHidden);
-  if (patch.group && typeof patch.group.key === 'string') {
-    const name = String(patch.group.name || '').trim().slice(0, 40);
-    if (name) s.groups[patch.group.key] = name;
-    else delete s.groups[patch.group.key];
-  }
-  settings = s;
-  store.save('settings', settings, 200);
-  return s;
-}
-
 // ---------- HTTP ----------
 
 const TYPES = {
@@ -158,6 +154,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2',
 };
 
 function send(res, status, body, type = 'application/json; charset=utf-8') {
@@ -206,12 +203,12 @@ async function serveFile(res, path) {
   if (!file.startsWith(PUBLIC)) return send(res, 404, 'Not found', 'text/plain');
   const data = await readFile(file).catch(() => null);
   if (!data) return send(res, 404, 'Not found', 'text/plain');
-  res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': file.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache' });
   res.end(data);
 }
 
 const PAGES = { '/': ['admin', 'index.html'], '/family': ['viewer', 'family.html'], '/tv': ['viewer', 'tv.html'] };
-const SHARED = new Set(['/style.css', '/common.js', '/family.js', '/tv.js', '/icon.svg', '/manifest.webmanifest', '/family.webmanifest']);
+const SHARED = new Set(['/fonts/jost-latin-400-normal.woff2', '/fonts/jost-latin-500-normal.woff2', '/fonts/jost-latin-600-normal.woff2', '/fonts/jetbrains-mono-latin-400-normal.woff2', '/fonts/jetbrains-mono-latin-600-normal.woff2', '/style.css', '/common.js', '/family.js', '/tv.js', '/icon.svg', '/manifest.webmanifest', '/family.webmanifest']);
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -265,7 +262,16 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, monitor.startUpdateAll(r.apps));
     }
 
-    if (p === '/api/settings' && req.method === 'POST') return send(res, 200, updateSettings(await body(req)));
+    if (p === '/api/settings' && req.method === 'POST') return send(res, 200, settings.update(await body(req)));
+
+    if (p === '/api/details/suggest' && req.method === 'POST') {
+      const b = await body(req);
+      const apps = decorate((await fresh()).apps);
+      const pick = Array.isArray(b.keys) ? apps.filter((a) => b.keys.includes(a.key)) : b.all ? apps : apps.filter(needsDetails);
+      if (!pick.length) return send(res, 400, { error: 'Every app already has its details' });
+      return send(res, 200, details.start(pick, groupOrder(apps)));
+    }
+    if (p === '/api/details/clear' && req.method === 'POST') return send(res, 200, details.clear());
 
     if (p === '/api/test-alert' && req.method === 'POST') {
       if (!cfg.ntfyUrl) return send(res, 400, { error: 'NTFY_URL is not set' });
