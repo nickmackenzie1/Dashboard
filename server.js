@@ -39,6 +39,7 @@ function decorate(apps) {
   return apps
     .map((a) => ({
       ...a,
+      links: fixLinks(a),
       group: s.groups[a.key] || (a.tags[0] ? cap(a.tags[0]) : 'Apps'),
       pinned: s.pinned.includes(a.key),
       family: !s.familyHidden.includes(a.key),
@@ -54,6 +55,13 @@ function decorate(apps) {
       const ib = orderIdx.get(b.key) ?? 1e6;
       return ia - ib || a.title.localeCompare(b.title);
     });
+}
+
+// If the link's port only answers over https, link to https instead.
+function fixLinks(a) {
+  const p = monitor.state.probes[a.key];
+  if (!p?.https || !a.links?.length) return a.links;
+  return [{ ...a.links[0], url: p.https }, ...a.links.slice(1)];
 }
 
 function groupOrder(apps) {

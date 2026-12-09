@@ -3,6 +3,7 @@
 // the app's own web page gives a title and favicon, and Ollama fills the gaps.
 import { cfg } from './config.js';
 import * as store from './store.js';
+import { reach } from './http.js';
 
 const CATALOG_URL = process.env.ICON_CATALOG_URL || 'https://cdn.jsdelivr.net/gh/selfhst/icons@main/index.json';
 const iconUrl = (slug) => `https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/${slug}.svg`;
@@ -101,10 +102,11 @@ function shortlist(app, cat, n = 10) {
 
 async function pageInfo(url) {
   try {
-    const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(5000) });
-    const type = res.headers.get('content-type') || '';
-    if (!type.includes('html')) return { ok: res.status < 500 };
-    const html = (await res.text()).slice(0, 200_000);
+    const res = await reach(url, { timeout: 5000 });
+    const type = res.headers['content-type'] || '';
+    const linkUrl = res.upgraded ? `https:${url.slice(5)}` : url;
+    if (!type.includes('html')) return { ok: res.status < 500, linkUrl };
+    const html = res.text;
     const pick = (re) => (html.match(re)?.[1] || '').replace(/\s+/g, ' ').trim();
     const decode = (s) => s.replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
     const title = decode(pick(/<title[^>]*>([^<]{1,200})<\/title>/i));
@@ -120,7 +122,7 @@ async function pageInfo(url) {
       links.find((l) => /rel=["'][^"']*icon/i.test(l));
     const href = iconLink?.match(/href=["']([^"']+)["']/i)?.[1];
     if (href && !href.startsWith('data:')) favicon = new URL(href, res.url).toString();
-    return { ok: res.status < 500, title, desc, favicon, finalUrl: res.url };
+    return { ok: res.status < 500, title, desc, favicon, finalUrl: res.url, linkUrl };
   } catch {
     return { ok: false };
   }
@@ -128,11 +130,8 @@ async function pageInfo(url) {
 
 async function isImage(url) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-    const type = res.headers.get('content-type') || '';
-    const ok = res.ok && /^image\//.test(type);
-    res.body?.cancel().catch(() => {});
-    return ok;
+    const res = await reach(url, { timeout: 4000, body: false });
+    return res.status >= 200 && res.status < 300 && /^image\//.test(res.headers['content-type'] || '');
   } catch {
     return false;
   }
@@ -242,10 +241,10 @@ async function suggestOne(app, cat, existingGroups) {
     seen.add(u);
     const info = await pageInfo(u);
     if (info.ok && info.title) {
-      page = { ...info, url: u };
+      page = { ...info, url: info.linkUrl || u };
       break;
     }
-    if (!page && info.ok) page = { ...info, url: u };
+    if (!page && info.ok) page = { ...info, url: info.linkUrl || u };
   }
   if (page?.url && page.url !== current.link) s.link = page.url;
   if (!s.icon && page?.favicon && (await isImage(page.favicon))) {

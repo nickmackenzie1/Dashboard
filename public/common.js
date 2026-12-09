@@ -117,8 +117,9 @@ function sparkMeter(label, text, values, opts) {
 export function healthStrip(envs, { showName = envs.length > 1 } = {}) {
   return envs.map((e) => {
     const s = e.stats;
-    const row = h('div', { class: `health${e.stats ? '' : ' off'}` });
-    if (showName || !s) row.append(h('div', { class: 'env-name' }, h('b', { text: e.name }), s?.hostname && s.hostname.toLowerCase() !== e.name.toLowerCase() ? h('span', { text: s.hostname }) : null));
+    const named = showName || !s;
+    const row = h('div', { class: `health${e.stats ? '' : ' off'}${named ? '' : ' solo'}` });
+    if (named) row.append(h('div', { class: 'env-name' }, h('b', { text: e.name }), s?.hostname && s.hostname.toLowerCase() !== e.name.toLowerCase() ? h('span', { text: s.hostname }) : null));
     if (!s) {
       row.append(h('div', { class: 'env-err', text: e.error ? 'No stats from Arcane' : 'Offline' }));
       return row;

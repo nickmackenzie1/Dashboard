@@ -83,6 +83,7 @@ a { color: inherit; }
   padding: 18px 22px;
 }
 .health.off { opacity: .6; }
+.health.solo { grid-template-columns: 1fr; }
 .env-name { display: flex; flex-direction: column; gap: 2px; }
 .env-name b { font-weight: 500; font-size: 17px; }
 .env-name span { color: var(--ash); font-size: 13px; }
@@ -113,7 +114,7 @@ a { color: inherit; }
 .card header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 .card h3 { margin: 0; font-weight: 500; font-size: 17px; }
 .card header .mute { font-size: 13px; }
-.card p { margin: 6px 0 0; }
+.card p { margin: 6px 0 0; overflow-wrap: anywhere; }
 .card .row { display: flex; justify-content: space-between; gap: 14px; }
 .card .row > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .row > :last-child { flex: none; font-size: 13px; align-self: center; }

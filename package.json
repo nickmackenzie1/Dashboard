@@ -1,6 +1,6 @@
 {
   "name": "panel",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The House's breaker panel: every app in Arcane on one page.",
   "type": "module",
   "main": "server.js",

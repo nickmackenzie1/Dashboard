@@ -45,10 +45,16 @@ export function ollama() {
 
 // ---------- WireGuard (wg-easy v15, Basic auth) ----------
 export function vpn() {
-  if (!cfg.wgUrl) return null;
+  if (!cfg.wgUrl || !cfg.wgPassword) return null;
   return cached('vpn', 15_000, async () => {
     const auth = `Basic ${Buffer.from(`${cfg.wgUser}:${cfg.wgPassword}`).toString('base64')}`;
-    const body = await getJson(`${cfg.wgUrl}/api/client`, { headers: { Authorization: auth, Accept: 'application/json' } });
+    let body;
+    try {
+      body = await getJson(`${cfg.wgUrl}/api/client`, { headers: { Authorization: auth, Accept: 'application/json' } });
+    } catch (e) {
+      if (/^(400|401|403)\b/.test(e.message)) throw new Error(`wg-easy didn't accept the login. Check WG_USER (now "${cfg.wgUser}") and WG_PASSWORD.`);
+      throw e;
+    }
     const clients = Array.isArray(body) ? body : body.clients || body.data || [];
     const now = Date.now();
     return {

@@ -5,6 +5,7 @@ import { collect } from './apps.js';
 import { projectAction, systemStats } from './arcane.js';
 import { backups } from './extras.js';
 import * as store from './store.js';
+import { reach } from './http.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -50,12 +51,12 @@ export async function init() {
 async function probe(url) {
   const t = Date.now();
   try {
-    const res = await fetch(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(cfg.probeTimeoutMs) });
-    res.body?.cancel().catch(() => {});
+    const res = await reach(url, { timeout: cfg.probeTimeoutMs, body: false, redirects: 0 });
     // Anything but a server error counts as answering (login pages return 401/302).
-    return { ok: res.status < 500, code: res.status, ms: Date.now() - t, at: new Date().toISOString() };
+    // `https` set means the port only answered over https, so links should use that.
+    return { ok: res.status < 500, code: res.status, ms: Date.now() - t, at: new Date().toISOString(), https: res.upgraded ? `https:${url.slice(5)}` : null };
   } catch (e) {
-    return { ok: false, code: null, ms: null, at: new Date().toISOString(), error: e.cause?.code || e.name || e.message };
+    return { ok: false, code: null, ms: null, at: new Date().toISOString(), error: e.code || e.name || e.message };
   }
 }
 
