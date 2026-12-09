@@ -1,0 +1,19 @@
+# ~/stacks/panel/compose.yaml on the box
+services:
+  panel:
+    image: ghcr.io/nickmackenzie1/panel:latest
+    container_name: panel
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    environment:
+      ARCANE_URL: http://host.containers.internal:3552
+      ARCANE_API_KEY: ${ARCANE_API_KEY}
+      LINK_HOST: 192.168.4.25
+      PANEL_HIDE: panel
+      # PANEL_PASSWORD: change-me
+      # PANEL_ACTIONS: "false"
+
+x-arcane:
+  urls:
+    - http://192.168.4.25:8090

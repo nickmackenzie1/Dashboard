@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0d0c" />
+  <title>Panel</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <p class="eyebrow">The House</p>
+    <h1 id="title">Panel</h1>
+    <dl class="totals" id="totals" aria-live="polite">
+      <div><dt>Up</dt><dd id="t-up">–</dd></div>
+      <div><dt>Down</dt><dd id="t-down">–</dd></div>
+      <div><dt>Updates</dt><dd id="t-upd">–</dd></div>
+      <div><dt>CPU</dt><dd id="t-cpu">–</dd></div>
+      <div><dt>Memory</dt><dd id="t-mem">–</dd></div>
+    </dl>
+    <div class="filters" role="tablist">
+      <button data-f="all" class="on">All</button>
+      <button data-f="up">Up</button>
+      <button data-f="down">Down</button>
+      <button data-f="update">Updates</button>
+    </div>
+  </header>
+
+  <main>
+    <p class="msg" id="msg" hidden></p>
+    <ul class="grid" id="grid"></ul>
+  </main>
+
+  <footer class="foot"><span id="stamp"></span></footer>
+
+  <template id="tile">
+    <li class="tile">
+      <div class="head">
+        <span class="icon"></span>
+        <div class="who">
+          <h2 class="name"></h2>
+          <p class="state"><span class="dot"></span><span class="state-text"></span></p>
+        </div>
+        <span class="badge" hidden>Update</span>
+      </div>
+      <div class="meters">
+        <div class="meter"><span class="label">CPU</span><span class="val cpu">–</span><span class="bar"><i class="cpu-bar"></i></span></div>
+        <div class="meter"><span class="label">Memory</span><span class="val mem">–</span><span class="bar"><i class="mem-bar"></i></span></div>
+      </div>
+      <div class="switches">
+        <a class="btn open" target="_blank" rel="noopener">Open</a>
+        <button class="btn power" data-a="stop">Stop</button>
+        <button class="btn" data-a="restart">Restart</button>
+        <button class="btn upd" data-a="update" hidden>Update</button>
+      </div>
+    </li>
+  </template>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
