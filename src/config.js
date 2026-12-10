@@ -41,6 +41,27 @@ export const cfg = {
   wgUser: env.WG_USER || 'admin',
   wgPassword: env.WG_PASSWORD || '',
 
+  // Models page. Hardware defaults are the box's specs; live numbers from Arcane/Ollama win when available.
+  hw: {
+    vramGB: num(env.HW_VRAM_GB, 8),
+    gpuName: env.HW_GPU_NAME || 'AMD RX 580 (Vulkan)',
+    ramGB: num(env.HW_RAM_GB, 64),
+    threads: num(env.HW_THREADS, 16),
+    diskGB: num(env.HW_DISK_GB, 930),
+    // RAM kept back for everything else on the box (Immich, Stereo, Open WebUI, the desktop) when nothing live is known
+    reserveGB: num(env.HW_RESERVE_GB, 12),
+    envId: env.HW_ARCANE_ENV || '0',
+  },
+  hfUrl: (env.HF_URL || 'https://huggingface.co').replace(/\/+$/, ''),
+  hfToken: env.HF_TOKEN || '',
+  ollamaLibraryUrl: (env.OLLAMA_LIBRARY_URL || 'https://ollama.com').replace(/\/+$/, ''),
+  modelsAuthors: list(env.MODELS_HF_AUTHORS || 'unsloth,bartowski,ggml-org,lmstudio-community,Qwen,google,mistralai,meta-llama,microsoft,ibm-granite,deepseek-ai,openai,nvidia,allenai,zai-org,MiniMaxAI,moonshotai,HuggingFaceTB,LiquidAI,tencent,baidu'),
+  modelsOfficialOrgs: list(env.MODELS_OFFICIAL_ORGS || 'Qwen,google,mistralai,meta-llama,microsoft,ibm-granite,deepseek-ai,openai,nvidia,allenai,zai-org,THUDM,MiniMaxAI,moonshotai,HuggingFaceTB,LiquidAI,tencent,baidu,ggml-org,unsloth,CohereLabs,ai21labs,swiss-ai,arcee-ai,NousResearch'),
+  modelsLookbackDays: num(env.MODELS_LOOKBACK_DAYS, 45),
+  modelsCheckHours: Math.max(6, num(env.MODELS_CHECK_HOURS, 24)),
+  modelsMaxNewPerRun: num(env.MODELS_MAX_NEW, 15),
+  summaryModel: env.MODELS_SUMMARY_MODEL || '',
+
   dsmUrl: (env.DSM_URL || '').replace(/\/+$/, ''),
   dsmUser: env.DSM_USER || '',
   dsmPassword: env.DSM_PASSWORD || '',

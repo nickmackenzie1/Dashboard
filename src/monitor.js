@@ -6,6 +6,7 @@ import { projectAction, systemStats } from './arcane.js';
 import { backups } from './extras.js';
 import * as store from './store.js';
 import { reach } from './http.js';
+import * as models from './models.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -202,6 +203,7 @@ async function tick() {
   if (running) return;
   running = true;
   try {
+    models.trackUsage();
     const result = await collect();
     state.last = { ...result, at: new Date().toISOString() };
     for (const a of result.apps) sample(a.key, a.cpu, a.mem);

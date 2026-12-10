@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Models · Panel</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preload" href="/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/jost-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="admin models-page">
+  <header class="masthead">
+    <h1 class="wordmark">Panel</h1>
+    <nav class="pages" aria-label="Pages">
+      <a href="/">Apps</a>
+      <a href="/models" aria-current="page">Models</a>
+    </nav>
+    <p class="verdict" id="verdict">Looking for new models…</p>
+    <p class="subline"><span id="checked"></span> <button class="linkish" id="check-now">Check now</button></p>
+  </header>
+
+  <section class="strip" aria-label="The box">
+    <div class="health hw" id="hw"></div>
+  </section>
+
+  <p class="job" id="checking" hidden></p>
+  <p class="msg err" id="sources" hidden></p>
+
+  <nav class="toolbar" aria-label="Filter new models">
+    <div class="filters" role="tablist" id="fit-filter">
+      <button data-f="all" class="on">All new</button>
+      <button data-f="gpu">Fits in GPU</button>
+      <button data-f="offload">RAM offload</button>
+      <button data-f="upgrade">Upgrades</button>
+    </div>
+  </nav>
+
+  <main>
+    <p class="msg" id="msg" hidden></p>
+    <ul class="model-grid" id="cards"></ul>
+
+    <section class="group installed-section">
+      <div class="group-head"><h3>Installed</h3><span class="count num" id="installed-count"></span></div>
+      <p class="msg err" id="installed-err" hidden></p>
+      <ul class="installed" id="installed"></ul>
+    </section>
+
+    <section class="group prefs">
+      <div class="group-head"><h3>What to look for</h3></div>
+      <label class="toggle"><input type="checkbox" id="pref-all" /> <span>Include re-uploads and fine-tunes from smaller accounts</span></label>
+      <label class="toggle"><input type="checkbox" id="pref-uncensored" /> <span>Include abliterated and uncensored models</span></label>
+      <p class="mute small">Panel checks Hugging Face (unsloth, bartowski, ggml-org, LM Studio and official model makers) and the Ollama library once a day. Changes apply at the next check.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="stamp"></span>
+    <span class="foot-links"><a href="/">Apps</a><a href="/family">Family page</a><a href="/tv">TV mode</a></span>
+  </footer>
+
+  <script src="/models.js" type="module"></script>
+</body>
+</html>

@@ -13,6 +13,8 @@ The House's breaker panel: every app in [Arcane](https://getarcane.app), on ever
 - **`/family`**: a simple page of app doors for the household, no switches
 - **`/tv`**: a big-text, read-only screen with a clock for the TV or a kitchen tablet
 
+- **Models page** (`/models`): what's in Ollama, which new local models came out, and whether each one runs on the box
+
 Panel only talks to Arcane's API (and the optional services above). It never needs the Podman or Docker socket, and every key and password stays on the server.
 
 ## Run it on the box
@@ -58,6 +60,33 @@ Every push to `main` builds `ghcr.io/nickmackenzie1/panel:latest`, and Arcane's 
 | `WG_URL`, `WG_USER`, `WG_PASSWORD` | —, `admin`, — | wg-easy v15 web UI and login (2FA must be off for that account) |
 | `DSM_URL`, `DSM_USER`, `DSM_PASSWORD` | — | Synology for Hyper Backup status, e.g. `http://192.168.4.21:5000`. Use a separate account without 2-step verification |
 | `BACKUP_MAX_AGE_HOURS` | `36` | A backup older than this counts as late |
+
+## Models page
+
+Go to **Models** at the top of Panel.
+
+- **The box:** GPU memory, free RAM and free disk, live from Arcane and Ollama. Arcane doesn't report the RX 580, so GPU memory comes from `HW_VRAM_GB` (8 by default).
+- **Installed:** everything in Ollama with its size, when it was pulled and when Panel last saw it loaded (Ollama doesn't record "last used" itself, so this starts when Panel does). Delete frees the space.
+- **New models:** once a day Panel checks Hugging Face (GGUF uploads from unsloth, bartowski, ggml-org, LM Studio and official model makers) and the Ollama library. Each card has:
+  - a 2–3 sentence summary written by your own Ollama from the model card only. Panel checks every sentence against the card and drops any with a number, benchmark or comparison the card doesn't contain
+  - a verdict for the box: **Fits in GPU**, **Runs with RAM offload** or **Too big**, worked out from each file's size against GPU memory plus free RAM. Mixture-of-experts models count as fine with RAM offload, since only a few billion parameters work per token
+  - the best file for the box, its size, and the exact `ollama run hf.co/...` or `ollama pull` command, plus a Pull button with progress
+  - size (total and active parameters), context length, whether it reads images, license, a link, and "Upgrade over …" when it's a newer version of something you have
+- Abliterated/uncensored models and fine-tunes from small accounts are skipped unless you tick the boxes at the bottom of the page.
+
+Panel makes about 20–60 requests to Hugging Face a day and caches everything in `/data/models.json`. **Check now** works at most every 30 minutes.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `HW_VRAM_GB` | `8` | GPU memory (used when Arcane doesn't report the GPU) |
+| `HW_GPU_NAME` | `AMD RX 580 (Vulkan)` | Shown on the page |
+| `HW_RAM_GB`, `HW_DISK_GB`, `HW_THREADS` | `64`, `930`, `16` | Used when Arcane's live numbers aren't available |
+| `HW_RESERVE_GB` | `12` | RAM kept for the other apps when there are no live numbers |
+| `HF_TOKEN` | — | Optional Hugging Face token (higher rate limits) |
+| `MODELS_HF_AUTHORS` | unsloth, bartowski, ggml-org, … | Hugging Face accounts to check |
+| `MODELS_LOOKBACK_DAYS` | `45` | How far back counts as "new" |
+| `MODELS_CHECK_HOURS` | `24` | How often to check |
+| `MODELS_SUMMARY_MODEL` | loaded model | Which Ollama model writes the summaries |
 
 ## Links, icons and groups
 

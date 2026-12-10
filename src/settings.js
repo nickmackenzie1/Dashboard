@@ -43,6 +43,9 @@ export function update(patch) {
     if (m.title || m.icon || m.description || m.link) s.meta[patch.meta.key] = m;
     else delete s.meta[patch.meta.key];
   }
+  for (const k of ['modelsIncludeAll', 'modelsAllowUncensored']) {
+    if (typeof patch[k] === 'boolean') s[k] = patch[k];
+  }
   // Batch apply from "Fill in details"
   if (Array.isArray(patch.details)) {
     s.meta = { ...s.meta };

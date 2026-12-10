@@ -12,12 +12,14 @@ import * as monitor from './src/monitor.js';
 import * as store from './src/store.js';
 import * as settings from './src/settings.js';
 import * as details from './src/details.js';
+import * as models from './src/models.js';
 
 const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
 
 if (!cfg.apiKey) console.warn('[panel] ARCANE_API_KEY is not set — Arcane will refuse requests.');
 
 await settings.init();
+await models.init();
 const S = () => settings.get();
 
 // ---------- data ----------
@@ -215,7 +217,7 @@ async function serveFile(res, path) {
   res.end(data);
 }
 
-const PAGES = { '/': ['admin', 'index.html'], '/family': ['viewer', 'family.html'], '/tv': ['viewer', 'tv.html'] };
+const PAGES = { '/': ['admin', 'index.html'], '/models': ['admin', 'models.html'], '/family': ['viewer', 'family.html'], '/tv': ['viewer', 'tv.html'] };
 const SHARED = new Set(['/fonts/jost-latin-400-normal.woff2', '/fonts/jost-latin-500-normal.woff2', '/fonts/jost-latin-600-normal.woff2', '/fonts/jetbrains-mono-latin-400-normal.woff2', '/fonts/jetbrains-mono-latin-600-normal.woff2', '/style.css', '/common.js', '/family.js', '/tv.js', '/icon.svg', '/manifest.webmanifest', '/family.webmanifest']);
 
 const server = http.createServer(async (req, res) => {
@@ -280,6 +282,26 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, details.start(pick, groupOrder(apps)));
     }
     if (p === '/api/details/clear' && req.method === 'POST') return send(res, 200, details.clear());
+
+    // Models page
+    if (p === '/api/models' && req.method === 'GET') return send(res, 200, await models.state());
+    if (p === '/api/models/check' && req.method === 'POST') return send(res, 200, models.maybeCheck(true));
+    if (p === '/api/models/pull' && req.method === 'POST') {
+      if (!cfg.actions) return send(res, 403, { error: 'Actions are turned off (PANEL_ACTIONS=false)' });
+      const b = await body(req);
+      return send(res, 200, models.pull(String(b.model || '')));
+    }
+    if (p === '/api/models/delete' && req.method === 'POST') {
+      if (!cfg.actions) return send(res, 403, { error: 'Actions are turned off (PANEL_ACTIONS=false)' });
+      const b = await body(req);
+      await models.remove(String(b.model || ''));
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/models/dismiss' && req.method === 'POST') {
+      const b = await body(req);
+      models.dismiss(String(b.id || ''));
+      return send(res, 200, { ok: true });
+    }
 
     if (p === '/api/test-alert' && req.method === 'POST') {
       if (!cfg.ntfyUrl) return send(res, 400, { error: 'NTFY_URL is not set' });
